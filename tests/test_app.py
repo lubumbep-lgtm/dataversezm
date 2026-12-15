@@ -94,3 +94,26 @@ def test_admin_pages_are_noindex(browser):
 def test_bare_admin_redirects_to_slash(browser):
     r = browser.get("/admin")
     assert r.status_code == 308 and r.headers["Location"].endswith("/admin/")
+
+
+def test_bootstrap_admin_added_even_when_other_users_exist(app, monkeypatch):
+    from admin_app import _bootstrap_admin
+    from admin_app.models import User
+
+    monkeypatch.setenv("ADMIN_EMAIL", " Owner@Example.com ")
+    monkeypatch.setenv("ADMIN_PASSWORD", "longenough\n")
+    with app.app_context():
+        _bootstrap_admin()
+        owner = User.query.filter_by(email="owner@example.com").one()
+        assert owner.is_admin and owner.check_password("longenough")
+
+
+def test_short_admin_password_is_not_used(app, monkeypatch):
+    from admin_app import _bootstrap_admin
+    from admin_app.models import User
+
+    monkeypatch.setenv("ADMIN_EMAIL", "owner@example.com")
+    monkeypatch.setenv("ADMIN_PASSWORD", "short")
+    with app.app_context():
+        _bootstrap_admin()
+        assert User.query.filter_by(email="owner@example.com").first() is None

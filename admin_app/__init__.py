@@ -107,15 +107,24 @@ def create_app(config: dict | None = None) -> Flask:
 
 
 def _bootstrap_admin() -> None:
-    """Create the first admin from ADMIN_EMAIL / ADMIN_PASSWORD when there are no users yet."""
+    """Make sure the account named by ADMIN_EMAIL / ADMIN_PASSWORD exists as an admin.
+
+    It is only created if missing; an existing account's password is never overwritten.
+    """
     email = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
-    password = os.environ.get("ADMIN_PASSWORD") or ""
-    if not email or len(password) < 8 or User.query.first():
+    password = (os.environ.get("ADMIN_PASSWORD") or "").strip()
+    if not email and not password:
         return
-    user = User(email=email, name=os.environ.get("ADMIN_NAME") or email.split("@")[0].title(), is_admin=True)
+    if not email or "@" not in email or len(password) < 8:
+        print("[admin] ADMIN_EMAIL must be an email and ADMIN_PASSWORD at least 8 characters; no admin created.")
+        return
+    if User.query.filter_by(email=email).first():
+        return
+    user = User(email=email, name=(os.environ.get("ADMIN_NAME") or email.split("@")[0]).strip().title(), is_admin=True)
     user.set_password(password)
     db.session.add(user)
     db.session.commit()
+    print(f"[admin] Created admin account for {email}.")
 
 
 def _setup_csrf(app: Flask) -> None:

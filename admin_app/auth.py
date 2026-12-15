@@ -21,7 +21,8 @@ def login():
                 next_url = url_for("tasks.today")
             return redirect(next_url)
         flash("Wrong email or password.", "error")
-    return render_template("login.html")
+    no_accounts = User.query.first() is None
+    return render_template("login.html", no_accounts=no_accounts)
 
 
 @bp.route("/logout", methods=["POST"])
