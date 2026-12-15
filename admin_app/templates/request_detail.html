@@ -21,9 +21,10 @@
           <p class="msg">{{ m.body }}</p>
         </div>
       {% endfor %}
-      {% if not email_ready %}<p class="flash error">Email isn't set up yet. Add RESEND_API_KEY and RESEND_FROM in Vercel (see ADMIN.md), then redeploy.</p>{% endif %}
+      {% if not email_ready %}<p class="flash error">Email isn't set up yet. Add RESEND_API_KEY in Vercel (see ADMIN.md), then redeploy.</p>{% endif %}
       <form method="post" action="{{ url_for('inbox.email', req_id=item.id) }}">
         {% include "_csrf.html" %}
+        <label>From <input value="{{ email_from }}" disabled></label>
         <label>To <input value="{{ item.email }}" disabled></label>
         <label>Subject <input name="subject" value="{{ default_subject }}" required></label>
         <label>Message <textarea name="body" rows="9" required>{{ default_body }}</textarea></label>

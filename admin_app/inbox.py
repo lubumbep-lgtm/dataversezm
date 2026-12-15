@@ -51,7 +51,7 @@ def detail(req_id):
     default_body = f"Hi {first},\n\nThank you for getting in touch with DataVerseZM.\n\n\n\nBest regards,\n{current_user.name}\nDataVerseZM"
     return render_template(
         "request_detail.html", item=item, users=users, WR=WebsiteRequest,
-        email_ready=emailer.is_configured(), default_subject=default_subject, default_body=default_body,
+        email_ready=emailer.is_configured(), email_from=emailer.sender(), default_subject=default_subject, default_body=default_body,
     )
 
 

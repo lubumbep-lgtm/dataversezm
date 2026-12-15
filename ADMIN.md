@@ -32,7 +32,7 @@ The public pages are unchanged static HTML. Only `/admin/*` and `/api/enquiry` r
 3. In Resend, open **API Keys > Create API key** with **Sending access** and copy it (it starts with `re_`).
 4. In Vercel > **Settings > Environment Variables**, add these, ticking **Production and Preview**:
    - `RESEND_API_KEY`: the key from step 3
-   - `RESEND_FROM`: the sender, e.g. `DataVerseZM <hello@dataversezm.com>` (any address at the verified domain)
+   - `RESEND_FROM` (optional): the sender, typed without quotes, e.g. `DataVerseZM <hello@dataversezm.com>` (any address at the verified domain). If it's missing or unreadable, the admin uses `DataVerseZM <hello@dataversezm.com>`. The email form shows which sender will be used.
 5. Redeploy. Replies from clients go to the email of the team member who sent the message.
 
 Optional: `CURRENCY` sets the currency label on invoices and finances (default `ZMW`).
