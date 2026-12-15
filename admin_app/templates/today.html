@@ -24,6 +24,16 @@
         {% if a.owner %}<span class="muted">· {{ a.owner.name }}</span>{% endif %}</div>
       {% else %}<p class="muted">No appointments today.</p>{% endfor %}
     </section>
+    {% if ending %}
+    <section class="card warn-card">
+      <h2>Subscriptions ending soon</h2>
+      {% for s in ending %}
+      <div class="kv"><span><a href="{{ url_for('clients.detail', client_id=s.client_id) }}">{{ s.client.display_name }}</a> · {{ s.service_name }}</span>
+        <span class="soon">{{ 'today' if s.days_left == 0 else 'in ' ~ s.days_left ~ ' day' ~ ('' if s.days_left == 1 else 's') }}</span></div>
+      {% endfor %}
+      <p class="small"><a href="{{ url_for('clients.index', show='ending') }}">All renewals →</a></p>
+    </section>
+    {% endif %}
     <section class="card">
       <h2>Website requests</h2>
       <p><span class="big">{{ new_requests }}</span> new {{ 'request' if new_requests == 1 else 'requests' }} waiting.</p>

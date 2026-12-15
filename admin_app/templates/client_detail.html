@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% block title %}{{ c.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('clients.index') }}">← Clients</a></p>
+<h1>{{ c.name }}{% if c.company and c.company != c.name %} <span class="muted">· {{ c.company }}</span>{% endif %}</h1>
+<div class="grid2">
+  <div>
+    <section class="card">
+      <h2>Services and subscriptions</h2>
+      {% if c.subscriptions %}
+      <table>
+        <tr><th>Service</th><th>Plan</th><th>Dates</th><th></th></tr>
+        {% for s in c.subscriptions %}
+        <tr class="{{ 'done' if s.state == 'ended' }}">
+          <td><span class="pill {{ 'prod' if s.service in PRODUCTS }}">{{ s.service_name }}</span></td>
+          <td>{{ s.plan }}{% if s.amount_cents %}<div class="muted small">{{ CURRENCY }} {{ "{:,.2f}".format(s.amount_cents / 100) }}</div>{% endif %}</td>
+          <td class="small">{{ s.start_date.strftime('%b %d, %Y') if s.start_date else '?' }} → {{ s.end_date.strftime('%b %d, %Y') if s.end_date else 'ongoing' }}
+            {% if s.state == 'ending' %}<div class="soon">Ends in {{ s.days_left }} day{{ '' if s.days_left == 1 else 's' }}</div>{% elif s.state == 'ended' %}<div>Ended</div>{% endif %}</td>
+          <td>
+            <form method="post" action="{{ url_for('clients.update_subscription', client_id=c.id, sub_id=s.id) }}" class="row tight">
+              {% include "_csrf.html" %}
+              <input type="date" name="end_date" aria-label="New end date" value="{{ s.end_date.isoformat() if s.end_date else '' }}">
+              <button class="btn small" name="action" value="renew">Save end date</button>
+              <button class="link small" name="action" value="delete">remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="muted">No services recorded yet.</p>{% endif %}
+      <form method="post" action="{{ url_for('clients.add_subscription', client_id=c.id) }}" class="row">
+        {% include "_csrf.html" %}
+        <select name="service" required>
+          <option value="">Product or service…</option>
+          {% for key, label in PRODUCTS.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+          {% for sname in services %}<option>{{ sname }}</option>{% endfor %}
+        </select>
+        <input name="plan" placeholder="Plan (e.g. Monthly, 25 staff)">
+        <input name="amount" placeholder="Amount ({{ CURRENCY }})" inputmode="decimal">
+        <label class="inl">Starts <input type="date" name="start_date"></label>
+        <label class="inl">Ends <input type="date" name="end_date"></label>
+        <button>Add</button>
+      </form>
+    </section>
+    {% if current_user.is_admin %}
+    <section class="card">
+      <div class="head"><h2>Invoices</h2><a class="btn" href="{{ url_for('invoices.create', client=c.id) }}">New invoice</a></div>
+      {% if c.invoices %}
+      <table>
+        {% for i in c.invoices %}
+        <tr><td><a href="{{ url_for('invoices.detail', inv_id=i.id) }}">{{ i.number }}</a></td><td>{{ i.issue_date.strftime('%b %d, %Y') }}</td>
+          <td class="r">{{ CURRENCY }} {{ "{:,.2f}".format(i.total) }}</td><td><span class="pill s-{{ i.display_status }}">{{ i.display_status }}</span></td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="muted">No invoices yet.</p>{% endif %}
+    </section>
+    {% endif %}
+    <section class="card">
+      <h2>Requests and enquiries</h2>
+      {% for r in requests %}
+        <div class="kv"><span><a href="{{ url_for('inbox.detail', req_id=r.id) }}">{{ r.received_at.strftime('%b %d, %Y') }}</a> · {{ r.product_name or r.service }}</span><span class="pill s-{{ r.status }}">{{ r.status }}</span></div>
+      {% else %}<p class="muted">None linked yet.</p>{% endfor %}
+    </section>
+  </div>
+  <div>
+    <form method="post" class="card">
+      {% include "_csrf.html" %}
+      <h2>Details</h2>
+      <label>Contact name <input name="name" value="{{ c.name }}" required></label>
+      <label>Company <input name="company" value="{{ c.company }}"></label>
+      <label>Email <input type="email" name="email" value="{{ c.email }}"></label>
+      <label>Phone <input name="phone" value="{{ c.phone }}"></label>
+      <label>Address (shown on invoices) <textarea name="address" rows="2">{{ c.address }}</textarea></label>
+      <label>Notes <textarea name="notes" rows="4">{{ c.notes }}</textarea></label>
+      <button>Save</button>
+    </form>
+    {% if not c.invoices %}
+    <form method="post" action="{{ url_for('clients.delete', client_id=c.id) }}">{% include "_csrf.html" %}<button class="danger">Delete client</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

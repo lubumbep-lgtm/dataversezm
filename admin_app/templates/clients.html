@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}Clients{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Clients</h1>
+  <form method="get" class="row"><input name="q" value="{{ q }}" placeholder="Search name, company or email"><input type="hidden" name="show" value="{{ show }}"><button class="btn">Search</button></form>
+</div>
+<div class="filters">
+  <a href="{{ url_for('clients.index', q=q) }}" class="{{ 'on' if show == 'all' }}">All</a>
+  <a href="{{ url_for('clients.index', q=q, show='ending') }}" class="{{ 'on' if show == 'ending' }} {{ 'warn' if soon_count }}">Ending within 30 days ({{ soon_count }})</a>
+  <span class="sep"></span>
+  {% for key, label in PRODUCTS.items() %}<a href="{{ url_for('clients.index', q=q, show=key) }}" class="{{ 'on' if show == key }}">{{ label }}</a>{% endfor %}
+  {% for sname in services %}<a href="{{ url_for('clients.index', q=q, show=sname) }}" class="{{ 'on' if show == sname }}">{{ sname }}</a>{% endfor %}
+</div>
+<section class="card">
+  {% if clients %}
+  <table>
+    <tr><th>Client</th><th>Contact</th><th>Uses</th><th>Next renewal</th></tr>
+    {% for c in clients %}{% set n = c.next_ending %}
+    <tr>
+      <td><a href="{{ url_for('clients.detail', client_id=c.id) }}"><b>{{ c.name }}</b></a>{% if c.company and c.company != c.name %}<div class="muted small">{{ c.company }}</div>{% endif %}</td>
+      <td class="small">{{ c.email }}{% if c.phone %}<br>{{ c.phone }}{% endif %}</td>
+      <td>{% for s in c.active_subscriptions %}<span class="pill {{ 'prod' if s.service in PRODUCTS }}">{{ s.service_name }}</span>{% else %}<span class="muted">—</span>{% endfor %}</td>
+      <td>{% if n %}<span class="{{ 'soon' if n.state == 'ending' }}">{{ n.end_date.strftime('%b %d, %Y') }}{% if n.state == 'ending' %} · {{ n.days_left }} day{{ '' if n.days_left == 1 else 's' }} left{% endif %}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No clients here yet.</p>{% endif %}
+</section>
+<details class="card" {{ 'open' if not clients and not q and show == 'all' }}>
+  <summary>Add a client</summary>
+  <form method="post" action="{{ url_for('clients.create') }}" class="row">
+    {% include "_csrf.html" %}
+    <input name="name" placeholder="Contact name" required>
+    <input name="company" placeholder="Company">
+    <input type="email" name="email" placeholder="Email">
+    <input name="phone" placeholder="Phone">
+    <button>Add client</button>
+  </form>
+  <p class="muted small">You can also turn a website request into a client from the request's page.</p>
+</details>
+{% endblock %}

@@ -10,6 +10,8 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+PRODUCTS = {"zogulitsa": "Zogulitsa", "antchito": "Antchito", "nkuku": "Nkuku"}
+
 db = SQLAlchemy()
 login_manager = LoginManager()
 login_manager.login_view = "auth.login"
@@ -53,6 +55,7 @@ class Task(db.Model):
     assignee_id = db.Column(db.Integer, db.ForeignKey("user.id"))
     created_by_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow)
+    product = db.Column(db.String(30))  # key in PRODUCTS, or None
 
     assignee = db.relationship("User", foreign_keys=[assignee_id])
     created_by = db.relationship("User", foreign_keys=[created_by_id])
@@ -77,7 +80,7 @@ class Appointment(db.Model):
 
 class WebsiteRequest(db.Model):
     STATUSES = ["new", "contacted", "proposal", "won", "lost"]
-    SERVICES = ["data science consulting", "analytics", "training", "other"]
+    SERVICES = ["data science consulting", "analytics", "training", "product enquiry", "other"]
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(200), nullable=False)
@@ -89,8 +92,16 @@ class WebsiteRequest(db.Model):
     status = db.Column(db.String(20), default="new", nullable=False)
     assignee_id = db.Column(db.Integer, db.ForeignKey("user.id"))
     received_at = db.Column(db.DateTime, default=utcnow)
+    product = db.Column(db.String(30))  # key in PRODUCTS for product enquiries
+    client_id = db.Column(db.Integer, db.ForeignKey("client.id"))
 
     assignee = db.relationship("User")
+    client = db.relationship("Client", back_populates="requests")
+    emails = db.relationship("EmailMessage", order_by="EmailMessage.sent_at", back_populates="request")
+
+    @property
+    def product_name(self):
+        return PRODUCTS.get(self.product or "")
 
 
 class Transaction(db.Model):
@@ -107,3 +118,137 @@ class Transaction(db.Model):
     @property
     def amount(self) -> float:
         return self.amount_cents / 100
+
+
+class ProductNote(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    product = db.Column(db.String(30), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    author_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    author = db.relationship("User")
+
+
+class EmailMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    request_id = db.Column(db.Integer, db.ForeignKey("website_request.id"))
+    to = db.Column(db.String(255), nullable=False)
+    subject = db.Column(db.String(255), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False)  # sent / failed
+    error = db.Column(db.Text, default="")
+    provider_id = db.Column(db.String(100), default="")
+    sent_by_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    sent_at = db.Column(db.DateTime, default=utcnow)
+
+    sent_by = db.relationship("User")
+    request = db.relationship("WebsiteRequest", back_populates="emails")
+
+
+SOON_DAYS = 30
+
+
+class Client(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    company = db.Column(db.String(200), default="")
+    email = db.Column(db.String(255), default="")
+    phone = db.Column(db.String(50), default="")
+    address = db.Column(db.Text, default="")
+    notes = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    subscriptions = db.relationship(
+        "Subscription", back_populates="client", cascade="all, delete-orphan", order_by="Subscription.end_date"
+    )
+    invoices = db.relationship("Invoice", back_populates="client", order_by="Invoice.issue_date.desc()")
+    requests = db.relationship("WebsiteRequest", back_populates="client", order_by="WebsiteRequest.received_at.desc()")
+
+    @property
+    def display_name(self) -> str:
+        return f"{self.name} ({self.company})" if self.company and self.company != self.name else self.name
+
+    @property
+    def active_subscriptions(self):
+        return [s for s in self.subscriptions if s.state != "ended"]
+
+    @property
+    def next_ending(self):
+        live = [s for s in self.subscriptions if s.end_date and s.state != "ended"]
+        return min(live, key=lambda s: s.end_date) if live else None
+
+
+class Subscription(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    client_id = db.Column(db.Integer, db.ForeignKey("client.id"), nullable=False)
+    service = db.Column(db.String(60), nullable=False)  # a PRODUCTS key, or a service name
+    plan = db.Column(db.String(120), default="")
+    amount_cents = db.Column(db.Integer)
+    start_date = db.Column(db.Date)
+    end_date = db.Column(db.Date)
+
+    client = db.relationship("Client", back_populates="subscriptions")
+
+    @property
+    def service_name(self) -> str:
+        return PRODUCTS.get(self.service, self.service)
+
+    @property
+    def days_left(self):
+        return (self.end_date - date.today()).days if self.end_date else None
+
+    @property
+    def state(self) -> str:
+        d = self.days_left
+        if d is None:
+            return "active"
+        if d < 0:
+            return "ended"
+        return "ending" if d <= SOON_DAYS else "active"
+
+
+class Invoice(db.Model):
+    STATUSES = ["draft", "sent", "paid", "cancelled"]
+
+    id = db.Column(db.Integer, primary_key=True)
+    number = db.Column(db.String(30), unique=True, nullable=False)
+    client_id = db.Column(db.Integer, db.ForeignKey("client.id"), nullable=False)
+    issue_date = db.Column(db.Date, nullable=False, default=date.today)
+    due_date = db.Column(db.Date)
+    status = db.Column(db.String(20), nullable=False, default="draft")
+    notes = db.Column(db.Text, default="")
+    paid_on = db.Column(db.Date)
+    transaction_id = db.Column(db.Integer, db.ForeignKey("transaction.id"))
+    created_by_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    client = db.relationship("Client", back_populates="invoices")
+    items = db.relationship("InvoiceItem", cascade="all, delete-orphan", order_by="InvoiceItem.position")
+
+    @property
+    def total_cents(self) -> int:
+        return sum(i.total_cents for i in self.items)
+
+    @property
+    def total(self) -> float:
+        return self.total_cents / 100
+
+    @property
+    def display_status(self) -> str:
+        if self.status == "sent" and self.due_date and self.due_date < date.today():
+            return "overdue"
+        return self.status
+
+
+class InvoiceItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_id = db.Column(db.Integer, db.ForeignKey("invoice.id"), nullable=False)
+    position = db.Column(db.Integer, default=0)
+    description = db.Column(db.String(255), nullable=False)
+    quantity = db.Column(db.Numeric(10, 2), nullable=False, default=1)
+    unit_price_cents = db.Column(db.Integer, nullable=False)
+
+    @property
+    def total_cents(self) -> int:
+        return int(round(float(self.quantity) * self.unit_price_cents))

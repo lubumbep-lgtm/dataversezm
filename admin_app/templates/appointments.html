@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% block title %}Appointments{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Appointments</h1>
+  <a class="btn" href="{{ url_for('calendar.month') }}">Month view</a>
+</div>
+<form method="post" action="{{ url_for('calendar.create') }}" class="card row" id="new">
+  {% include "_csrf.html" %}
+  <input type="hidden" name="back" value="list">
+  <input name="title" placeholder="New appointment" value="{{ prefill_title }}" required class="grow" {{ 'autofocus' if prefill_title }}>
+  <input type="datetime-local" name="start" required aria-label="Starts">
+  <input type="datetime-local" name="end" aria-label="Ends">
+  <input name="location" placeholder="Where (office, Zoom link…)">
+  {% with field='owner_id', selected=current_user.id %}{% include "_user_select.html" %}{% endwith %}
+  <button>Add</button>
+</form>
+<div class="filters">
+  <a href="{{ url_for('calendar.appointments') }}" class="{{ 'on' if show != 'past' }}">Upcoming</a>
+  <a href="{{ url_for('calendar.appointments', show='past') }}" class="{{ 'on' if show == 'past' }}">Past</a>
+</div>
+{% for day, items in groups.items() %}
+<section class="card">
+  <h2>{% if day == today %}Today{% else %}{{ day.strftime('%A, %B %d') }}{% endif %}</h2>
+  <table>
+    {% for a in items %}
+    <tr>
+      <td class="time">{{ a.start.strftime('%H:%M') }}{% if a.end %}–{{ a.end.strftime('%H:%M') }}{% endif %}</td>
+      <td><a href="{{ url_for('calendar.edit', appt_id=a.id) }}">{{ a.title }}</a>{% if a.notes %}<div class="muted small">{{ a.notes[:120] }}</div>{% endif %}</td>
+      <td>{{ a.location }}</td>
+      <td>{{ a.owner.name if a.owner else '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% else %}
+<section class="card"><p class="muted">{{ 'No past appointments.' if show == 'past' else 'Nothing booked yet. Add one above.' }}</p></section>
+{% endfor %}
+{% endblock %}

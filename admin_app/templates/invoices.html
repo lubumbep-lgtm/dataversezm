@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}Invoices{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Invoices</h1>
+  <div><a class="btn" href="{{ url_for('finance.index') }}">Income and expenses</a> <a class="btn primary" href="{{ url_for('invoices.create') }}">New invoice</a></div>
+</div>
+<div class="stats">
+  <div class="card stat"><span class="muted">Waiting to be paid</span><span class="big">{{ CURRENCY }} {{ "{:,.2f}".format(outstanding) }}</span></div>
+  <div class="card stat"><span class="muted">Overdue</span><span class="big {{ 'neg' if overdue_count }}">{{ CURRENCY }} {{ "{:,.2f}".format(overdue_total) }}</span><span class="muted small">{{ overdue_count }} invoice{{ '' if overdue_count == 1 else 's' }}</span></div>
+</div>
+<div class="filters">
+  {% for key, label in [('open','Open'),('draft','Draft'),('sent','Sent'),('overdue','Overdue'),('paid','Paid'),('cancelled','Cancelled'),('all','All')] %}
+  <a href="{{ url_for('invoices.index', status=key) }}" class="{{ 'on' if status == key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<section class="card">
+  {% if invoices %}
+  <table>
+    <tr><th>Number</th><th>Client</th><th>Issued</th><th>Due</th><th class="r">Total</th><th>Status</th></tr>
+    {% for i in invoices %}
+    <tr>
+      <td><a href="{{ url_for('invoices.detail', inv_id=i.id) }}">{{ i.number }}</a></td>
+      <td><a href="{{ url_for('clients.detail', client_id=i.client_id) }}">{{ i.client.display_name }}</a></td>
+      <td>{{ i.issue_date.strftime('%b %d') }}</td>
+      <td class="{{ 'overdue' if i.display_status == 'overdue' }}">{{ i.due_date.strftime('%b %d') if i.due_date else '' }}</td>
+      <td class="r">{{ "{:,.2f}".format(i.total) }}</td>
+      <td><span class="pill s-{{ i.display_status }}">{{ i.display_status }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No invoices here.</p>{% endif %}
+</section>
+{% endblock %}

@@ -59,6 +59,8 @@ def create():
         db.session.add(a)
         db.session.commit()
         flash("Appointment added.", "ok")
+        if request.form.get("back") == "list":
+            return redirect(url_for("calendar.appointments"))
         return redirect(url_for("calendar.month", year=a.start.year, month=a.start.month))
     return redirect(request.referrer or url_for("calendar.month"))
 
@@ -83,3 +85,25 @@ def delete(appt_id):
     db.session.commit()
     flash("Appointment deleted.", "ok")
     return redirect(url_for("calendar.month", year=a.start.year, month=a.start.month))
+
+
+@bp.route("/appointments")
+@login_required
+def appointments():
+    show = request.args.get("show", "upcoming")
+    now = datetime.now()
+    q = Appointment.query
+    if show == "past":
+        q = q.filter(Appointment.start < now).order_by(Appointment.start.desc()).limit(100)
+    else:
+        today_start = datetime.combine(date.today(), datetime.min.time())
+        q = q.filter(Appointment.start >= today_start).order_by(Appointment.start)
+    items = q.all()
+    groups: dict[date, list[Appointment]] = {}
+    for a in items:
+        groups.setdefault(a.start.date(), []).append(a)
+    users = User.query.filter_by(active=True).order_by(User.name).all()
+    return render_template(
+        "appointments.html", groups=groups, show=show, users=users, today=date.today(),
+        prefill_title=request.args.get("title", "")[:200],
+    )

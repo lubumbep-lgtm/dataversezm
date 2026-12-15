@@ -1,0 +1,4 @@
+<select name="product" aria-label="Product">
+  <option value="">No product</option>
+  {% for key, label in PRODUCTS.items() %}<option value="{{ key }}" {{ 'selected' if key == selected_product }}>{{ label }}</option>{% endfor %}
+</select>

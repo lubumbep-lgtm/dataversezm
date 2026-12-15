@@ -16,12 +16,19 @@
     {% set ep = request.endpoint or '' %}
     <a href="{{ url_for('tasks.today') }}" class="{{ 'on' if ep == 'tasks.today' }}">Today</a>
     <a href="{{ url_for('tasks.index') }}" class="{{ 'on' if ep.startswith('tasks.') and ep != 'tasks.today' }}">Tasks</a>
-    <a href="{{ url_for('calendar.month') }}" class="{{ 'on' if ep.startswith('calendar.') }}">Calendar</a>
+    <a href="{{ url_for('calendar.month') }}" class="{{ 'on' if ep.startswith('calendar.') and ep != 'calendar.appointments' }}">Calendar</a>
+    <a href="{{ url_for('calendar.appointments') }}" class="{{ 'on' if ep == 'calendar.appointments' }}">Appointments</a>
     <a href="{{ url_for('inbox.index') }}" class="{{ 'on' if ep.startswith('inbox.') }}">Website requests</a>
+    <a href="{{ url_for('clients.index') }}" class="{{ 'on' if ep.startswith('clients.') }}">Clients</a>
     {% if current_user.is_admin %}
     <a href="{{ url_for('finance.index') }}" class="{{ 'on' if ep.startswith('finance.') }}">Finances</a>
+    <a href="{{ url_for('invoices.index') }}" class="sub {{ 'on' if ep.startswith('invoices.') }}">Invoices</a>
     {% endif %}
     <a href="{{ url_for('admin.index') }}" class="{{ 'on' if ep.startswith('admin.') }}">Team</a>
+    <div class="navhead">Products</div>
+    {% for key, label in PRODUCTS.items() %}
+    <a href="{{ url_for('products.page', slug=key) }}" class="{{ 'on' if request.view_args and request.view_args.get('slug') == key }}">{{ label }}</a>
+    {% endfor %}
     <div class="spacer"></div>
     <a href="{{ url_for('auth.account') }}" class="{{ 'on' if ep == 'auth.account' }}">{{ current_user.name }}</a>
     <form method="post" action="{{ url_for('auth.logout') }}">
