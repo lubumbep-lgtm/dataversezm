@@ -16,8 +16,23 @@ from .models import User, db, login_manager
 PREFIX = "/admin"
 
 
+DB_VARS = ("DATABASE_URL", "POSTGRES_URL", "DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING")
+
+
+def find_database_url() -> str:
+    """Postgres URL from the usual names, including ones with a custom prefix
+    (Vercel's Neon integration lets you set one, e.g. NEON_DATABASE_URL)."""
+    for name in DB_VARS:
+        if os.environ.get(name):
+            return os.environ[name]
+    for name, value in sorted(os.environ.items()):
+        if value and name.endswith(DB_VARS) and value.startswith(("postgres://", "postgresql://")):
+            return value
+    return ""
+
+
 def _database_url(instance_path: str) -> str:
-    url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or ""
+    url = find_database_url()
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
     if url.startswith("postgresql://"):
@@ -47,7 +62,7 @@ def create_app(config: dict | None = None) -> Flask:
     if on_vercel and not (config or {}).get("TESTING"):
         if not secret:
             raise RuntimeError("Set SECRET_KEY in the Vercel project's environment variables.")
-        if not (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")):
+        if not find_database_url():
             raise RuntimeError("Set DATABASE_URL (Postgres) in the Vercel project's environment variables.")
 
     app.config.update(
