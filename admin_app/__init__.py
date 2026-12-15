@@ -82,9 +82,9 @@ def create_app(config: dict | None = None) -> Flask:
     db.init_app(app)
     login_manager.init_app(app)
 
-    from . import admin, auth, calendar, clients, demo, finance, inbox, invoices, products, tasks
+    from . import admin, auth, calendar, clients, demo, finance, inbox, invoices, products, quotes, tasks
 
-    for module in (auth, tasks, calendar, inbox, clients, products, finance, invoices, admin):
+    for module in (auth, tasks, calendar, inbox, clients, products, finance, invoices, quotes, admin):
         app.register_blueprint(module.bp, url_prefix=PREFIX + (module.bp.url_prefix or ""))
     app.register_blueprint(inbox.public_bp)  # /api/enquiry, used by the contact form
 
@@ -108,6 +108,7 @@ def create_app(config: dict | None = None) -> Flask:
     with app.app_context():
         db.create_all()
         _add_missing_columns()
+        _backfill_payments()
         _bootstrap_admin()
 
     return app
@@ -131,6 +132,21 @@ def _add_missing_columns() -> None:
             if name not in existing:
                 with db.engine.begin() as conn:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
+
+
+def _backfill_payments() -> None:
+    """Invoices marked paid before partial payments existed: give each a Payment row
+    for its full amount, reusing the income entry that was already recorded."""
+    from .models import Invoice, Payment
+
+    legacy = Invoice.query.filter(Invoice.status == "paid", ~Invoice.payments.any()).all()
+    for inv in legacy:
+        db.session.add(Payment(
+            invoice_id=inv.id, amount_cents=inv.total_cents, paid_on=inv.paid_on or inv.issue_date,
+            method="", reference="", transaction_id=inv.transaction_id, created_by_id=inv.created_by_id,
+        ))
+    if legacy:
+        db.session.commit()
 
 
 def _bootstrap_admin() -> None:

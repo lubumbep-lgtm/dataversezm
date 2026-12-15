@@ -143,13 +143,11 @@ def test_invoice_lifecycle(app, browser):
     with app.app_context():
         assert db.session.get(Invoice, iid).display_status == "overdue"
     assert b"2,000.00" in browser.get(f"/admin/finances/invoices/{iid}/print").data
-    browser.post(f"/admin/finances/invoices/{iid}/status", {"status": "paid"})
+    browser.post(f"/admin/finances/invoices/{iid}/payments", {"amount": "2000"})
     with app.app_context():
         t = Transaction.query.one()
         assert t.kind == "income" and t.amount_cents == 200000 and t.category == "Invoices"
-    browser.post(f"/admin/finances/invoices/{iid}/status", {"status": "sent"})
-    with app.app_context():
-        assert Transaction.query.count() == 0
+        assert db.session.get(Invoice, iid).status == "paid"
 
 
 def test_invoices_admin_only(browser):

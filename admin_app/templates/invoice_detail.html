@@ -2,31 +2,60 @@
 {% block content %}
 <p><a href="{{ url_for('invoices.index') }}">← Invoices</a></p>
 <div class="head">
-  <h1>{{ inv.number }} <span class="pill s-{{ inv.display_status }}">{{ inv.display_status }}</span></h1>
+  <h1>{{ inv.number }} <span class="pill s-{{ inv.display_status|replace(' ', '-') }}">{{ inv.display_status }}</span></h1>
   <div>
     <a class="btn" href="{{ url_for('invoices.printable', inv_id=inv.id) }}" target="_blank">Print or save as PDF</a>
-    {% if inv.status != 'paid' %}<a class="btn" href="{{ url_for('invoices.edit', inv_id=inv.id) }}">Edit</a>{% endif %}
+    {% if not inv.payments and inv.status != 'paid' %}<a class="btn" href="{{ url_for('invoices.edit', inv_id=inv.id) }}">Edit</a>{% endif %}
   </div>
 </div>
 <div class="grid2">
-  <section class="card">{% include "_invoice_body.html" %}</section>
+  <section class="card">{% include "_doc_body.html" %}</section>
   <div>
+    <section class="card" id="payments">
+      <h2>Payments</h2>
+      <div class="kv"><span>Total</span><b>{{ CURRENCY }} {{ "{:,.2f}".format(inv.total) }}</b></div>
+      <div class="kv"><span>Paid so far</span><b class="pos">{{ CURRENCY }} {{ "{:,.2f}".format(inv.paid_cents / 100) }}</b></div>
+      <div class="kv"><span>Balance due</span><b class="{{ 'neg' if inv.balance_cents else 'pos' }}">{{ CURRENCY }} {{ "{:,.2f}".format(inv.balance) }}</b></div>
+      {% if inv.total_cents %}<div class="progress"><span style="width: {{ (inv.paid_cents / inv.total_cents * 100)|round(1) }}%"></span></div>{% endif %}
+      {% for p in inv.payments %}
+      <div class="kv small">
+        <span>{{ p.paid_on.strftime('%d %b %Y') }}{% if p.method %} · {{ p.method }}{% endif %}{% if p.reference %} · {{ p.reference }}{% endif %}</span>
+        <span>{{ "{:,.2f}".format(p.amount) }}
+          <form method="post" action="{{ url_for('invoices.delete_payment', inv_id=inv.id, payment_id=p.id) }}" class="inline-del">{% include "_csrf.html" %}<button class="link">remove</button></form></span>
+      </div>
+      {% endfor %}
+      {% if inv.status == 'sent' and inv.balance_cents %}
+      <form method="post" action="{{ url_for('invoices.add_payment', inv_id=inv.id) }}" class="paybox">
+        {% include "_csrf.html" %}
+        <h3>Record a payment</h3>
+        <div class="row">
+          <label>Amount ({{ CURRENCY }}) <input name="amount" value="{{ '%.2f'|format(inv.balance) }}" inputmode="decimal" required></label>
+          <label>Date <input type="date" name="paid_on" value="{{ today.isoformat() }}"></label>
+        </div>
+        <div class="row">
+          <label>Method <select name="method"><option value="">—</option>{% for m in methods %}<option>{{ m }}</option>{% endfor %}</select></label>
+          <label class="grow">Reference <input name="reference" placeholder="e.g. bank ref or Airtel Money ID"></label>
+        </div>
+        <button>Record payment</button>
+        <p class="muted small">The full balance is filled in. Change it for a partial payment. Each payment is added to income under Finances.</p>
+      </form>
+      {% elif inv.status == 'draft' %}
+      <p class="muted small">Mark the invoice as sent to start recording payments.</p>
+      {% endif %}
+    </section>
     <section class="card">
       <h2>Status</h2>
       {% if inv.status == 'draft' %}
         <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="sent"><button>Mark as sent</button></form>
         <p class="muted small">Print it or save it as a PDF and send it to the client, then mark it as sent.</p>
-      {% endif %}
-      {% if inv.status in ('draft', 'sent') %}
-        <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}" class="row">{% include "_csrf.html" %}<input type="hidden" name="status" value="paid">
-          <label class="inl">Paid on <input type="date" name="paid_on" value="{{ today.isoformat() }}"></label><button>Mark as paid</button></form>
-        <p class="muted small">Marking it paid adds {{ CURRENCY }} {{ "{:,.2f}".format(inv.total) }} to income under Finances.</p>
+      {% elif inv.status == 'sent' and not inv.payments %}
         <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="cancelled"><button class="link">Cancel invoice</button></form>
       {% elif inv.status == 'paid' %}
-        <p>Paid on {{ inv.paid_on.strftime('%d %B %Y') if inv.paid_on else '—' }} and recorded as income.</p>
-        <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="sent"><button class="link">Undo: mark as unpaid</button></form>
-      {% else %}
+        <p>Fully paid{% if inv.paid_on %} on {{ inv.paid_on.strftime('%d %B %Y') }}{% endif %}. To undo, remove a payment above.</p>
+      {% elif inv.status == 'cancelled' %}
         <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="draft"><button class="link">Reopen as draft</button></form>
+      {% else %}
+        <p class="muted small">Sent{% if inv.due_date %}, due {{ inv.due_date.strftime('%d %B %Y') }}{% endif %}.</p>
       {% endif %}
     </section>
     <section class="card">

@@ -43,12 +43,23 @@
     </section>
     {% if current_user.is_admin %}
     <section class="card">
+      <div class="head"><h2>Quotations</h2><a class="btn" href="{{ url_for('quotes.create', client=c.id) }}">New quotation</a></div>
+      {% if c.quotes %}
+      <table>
+        {% for q in c.quotes %}
+        <tr><td><a href="{{ url_for('quotes.detail', quote_id=q.id) }}">{{ q.number }}</a></td><td>{{ q.issue_date.strftime('%b %d, %Y') }}</td>
+          <td class="r">{{ CURRENCY }} {{ "{:,.2f}".format(q.total) }}</td><td><span class="pill s-{{ q.display_status }}">{{ q.display_status }}</span></td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="muted">No quotations yet.</p>{% endif %}
+    </section>
+    <section class="card">
       <div class="head"><h2>Invoices</h2><a class="btn" href="{{ url_for('invoices.create', client=c.id) }}">New invoice</a></div>
       {% if c.invoices %}
       <table>
         {% for i in c.invoices %}
         <tr><td><a href="{{ url_for('invoices.detail', inv_id=i.id) }}">{{ i.number }}</a></td><td>{{ i.issue_date.strftime('%b %d, %Y') }}</td>
-          <td class="r">{{ CURRENCY }} {{ "{:,.2f}".format(i.total) }}</td><td><span class="pill s-{{ i.display_status }}">{{ i.display_status }}</span></td></tr>
+          <td class="r">{{ CURRENCY }} {{ "{:,.2f}".format(i.total) }}</td><td><span class="pill s-{{ i.display_status|replace(' ', '-') }}">{{ i.display_status }}</span>{% if i.status == 'sent' and i.paid_cents %} <span class="small muted">{{ "{:,.2f}".format(i.balance) }} due</span>{% endif %}</td></tr>
         {% endfor %}
       </table>
       {% else %}<p class="muted">No invoices yet.</p>{% endif %}

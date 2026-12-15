@@ -22,6 +22,7 @@
     <a href="{{ url_for('clients.index') }}" class="{{ 'on' if ep.startswith('clients.') }}">Clients</a>
     {% if current_user.is_admin %}
     <a href="{{ url_for('finance.index') }}" class="{{ 'on' if ep.startswith('finance.') }}">Finances</a>
+    <a href="{{ url_for('quotes.index') }}" class="sub {{ 'on' if ep.startswith('quotes.') }}">Quotations</a>
     <a href="{{ url_for('invoices.index') }}" class="sub {{ 'on' if ep.startswith('invoices.') }}">Invoices</a>
     {% endif %}
     <a href="{{ url_for('admin.index') }}" class="{{ 'on' if ep.startswith('admin.') }}">Team</a>

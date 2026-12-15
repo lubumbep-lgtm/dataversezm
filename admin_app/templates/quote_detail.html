@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block title %}{{ quote.number }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('quotes.index') }}">← Quotations</a></p>
+<div class="head">
+  <h1>{{ quote.number }} <span class="pill s-{{ quote.display_status }}">{{ quote.display_status }}</span></h1>
+  <div>
+    <a class="btn" href="{{ url_for('quotes.printable', quote_id=quote.id) }}" target="_blank">Print or save as PDF</a>
+    {% if not quote.invoice_id %}<a class="btn" href="{{ url_for('quotes.edit', quote_id=quote.id) }}">Edit</a>{% endif %}
+  </div>
+</div>
+<div class="grid2">
+  <section class="card">{% include "_doc_body.html" %}</section>
+  <div>
+    <section class="card">
+      <h2>Status</h2>
+      {% if quote.invoice %}
+        <p>Accepted and turned into invoice <a href="{{ url_for('invoices.detail', inv_id=quote.invoice_id) }}">{{ quote.invoice.number }}</a> ({{ quote.invoice.display_status }}).</p>
+      {% elif quote.status == 'accepted' %}
+        <form method="post" action="{{ url_for('quotes.convert', quote_id=quote.id) }}">{% include "_csrf.html" %}<button>Turn into an invoice</button></form>
+        <p class="muted small">Creates a draft invoice with the same lines, due in 14 days.</p>
+        <form method="post" action="{{ url_for('quotes.set_status', quote_id=quote.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="sent"><button class="link">Undo: back to sent</button></form>
+      {% else %}
+        {% if quote.status == 'draft' %}
+        <form method="post" action="{{ url_for('quotes.set_status', quote_id=quote.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="sent"><button>Mark as sent</button></form>
+        <p class="muted small">Print it or save it as a PDF and send it to the client, then mark it as sent.</p>
+        {% endif %}
+        {% if quote.status in ('draft', 'sent') %}
+        <div class="row">
+          <form method="post" action="{{ url_for('quotes.set_status', quote_id=quote.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="accepted"><button class="ok">Client accepted</button></form>
+          <form method="post" action="{{ url_for('quotes.set_status', quote_id=quote.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="declined"><button class="btn">Client declined</button></form>
+        </div>
+        {% if quote.display_status == 'expired' %}<p class="soon small">This quotation passed its validity date.</p>{% endif %}
+        {% elif quote.status == 'declined' %}
+        <form method="post" action="{{ url_for('quotes.set_status', quote_id=quote.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="sent"><button class="link">Reopen</button></form>
+        {% endif %}
+      {% endif %}
+    </section>
+    <section class="card">
+      <h2>Client</h2>
+      <p><a href="{{ url_for('clients.detail', client_id=quote.client_id) }}">{{ quote.client.display_name }}</a></p>
+    </section>
+    {% if quote.status == 'draft' %}
+    <form method="post" action="{{ url_for('quotes.delete', quote_id=quote.id) }}">{% include "_csrf.html" %}<button class="danger">Delete draft</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

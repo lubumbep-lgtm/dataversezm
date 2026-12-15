@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}{{ quote.number if quote else 'New quotation' }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('quotes.detail', quote_id=quote.id) if quote else url_for('quotes.index') }}">← {{ quote.number if quote else 'Quotations' }}</a></p>
+<h1>{{ 'Edit ' ~ quote.number if quote else 'New quotation' }}</h1>
+<form method="post" class="card">
+  {% include "_csrf.html" %}
+  <div class="row">
+    <label class="grow">Client
+      <select name="client_id" required>
+        <option value="">Choose a client…</option>
+        {% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if c.id == client_id }}>{{ c.display_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Issue date <input type="date" name="issue_date" value="{{ quote.issue_date.isoformat() if quote else today.isoformat() }}"></label>
+    <label>Valid until <input type="date" name="valid_until" value="{{ (quote.valid_until.isoformat() if quote.valid_until else '') if quote else default_valid }}"></label>
+  </div>
+  <table class="lines">
+    <tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price ({{ CURRENCY }})</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><input name="item_description" value="{{ r.description }}" placeholder="{{ 'e.g. Nkuku annual licence' if loop.first }}"></td>
+      <td><input name="item_quantity" value="{{ r.quantity }}" inputmode="decimal" class="num"></td>
+      <td><input name="item_price" value="{{ r.price }}" inputmode="decimal" class="num"></td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted small">Leave unused lines empty. Save and edit again for more lines.</p>
+  <label>Notes on the quotation (scope, terms, what is not included) <textarea name="notes" rows="3">{{ quote.notes if quote else '' }}</textarea></label>
+  <button>{{ 'Save quotation' if quote else 'Create draft' }}</button>
+</form>
+{% endblock %}
