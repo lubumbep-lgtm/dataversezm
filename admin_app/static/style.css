@@ -90,3 +90,44 @@ details summary { cursor: pointer; font-weight: 600; }
 details[open] summary { margin-bottom: .8rem; }
 .login h1 { margin-bottom: 1rem; }
 .login button { width: 100%; margin-top: .6rem; }
+.side .navhead { color: #6f7ba0; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; padding: 1rem .6rem .3rem; }
+.pill.prod { background: #fff1e8; color: #b54708; }
+a.pill.prod:hover { text-decoration: none; background: #ffe4d1; }
+.small { font-size: .82rem; }
+td.time { white-space: nowrap; font-weight: 600; width: 110px; }
+.sent { border-left: 3px solid var(--pos); padding: .2rem 0 .2rem .8rem; margin-bottom: 1rem; }
+.sent.failed { border-color: var(--danger); }
+.note { border-top: 1px solid var(--line); padding: .7rem 0; }
+.note .msg { background: none; padding: 0; margin: 0 0 .3rem; }
+form.inline-del { display: inline; margin-left: .5rem; }
+textarea { width: 100%; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.side a.sub { padding-left: 1.6rem; font-size: .9rem; }
+.soon { color: #b54708; font-weight: 600; }
+.filters a.warn:not(.on) { border-color: #f5b98a; color: #b54708; }
+.warn-card { border-color: #f5b98a; background: #fffaf5; }
+.pill.s-overdue { background: #fde8e8; color: var(--danger); }
+.pill.s-paid { background: #e3f6ec; color: var(--pos); }
+.pill.s-sent { background: var(--accent-soft); color: var(--accent); }
+.pill.s-draft, .pill.s-cancelled { background: #eef0f3; color: var(--muted); }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.small, button.small { font-size: .8rem; padding: .25rem .6rem; }
+.row.tight { gap: .3rem; flex-wrap: nowrap; }
+.row label { margin: 0; }
+label.inl { display: flex; align-items: center; gap: .3rem; font-weight: 400; margin: 0; }
+label.inl input { width: auto; margin: 0; }
+.head h2 { margin: 0; }
+table.lines input { width: 100%; }
+table.lines input.num { text-align: right; }
+.pre { white-space: pre-wrap; }
+.inv { font-size: 14px; }
+.inv-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.6rem; }
+.inv-brand { font-weight: 800; font-size: 1.4rem; letter-spacing: -.02em; }
+.inv-brand span { color: var(--orange); }
+.inv-meta { text-align: right; }
+.inv-title { font-size: 1.5rem; font-weight: 800; letter-spacing: .08em; color: var(--accent); }
+.paid-stamp { display: inline-block; margin-top: .4rem; border: 2px solid var(--pos); color: var(--pos); font-weight: 800; padding: .1rem .5rem; border-radius: 4px; }
+.inv-to { margin-bottom: 1.4rem; }
+.inv-lines th { color: var(--ink); border-bottom: 2px solid var(--ink); }
+.inv-total td { font-weight: 800; font-size: 1.05rem; border-top: 2px solid var(--ink); border-bottom: 0; }
+.inv-notes { margin-top: 1.2rem; padding: .8rem; background: #fafbfc; border-radius: 6px; }

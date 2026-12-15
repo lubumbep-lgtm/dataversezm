@@ -7,6 +7,7 @@
   {% with field='assignee_id', selected=current_user.id %}{% include "_user_select.html" %}{% endwith %}
   <input type="date" name="due_date">
   <select name="priority">{% for p in Task.PRIORITIES %}<option {{ 'selected' if p == 'normal' }}>{{ p }}</option>{% endfor %}</select>
+  {% with selected_product=None %}{% include "_product_select.html" %}{% endwith %}
   <button>Assign</button>
 </form>
 <div class="filters">

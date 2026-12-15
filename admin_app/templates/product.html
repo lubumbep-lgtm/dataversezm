@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ name }}</h1>
+  <a class="btn" href="/products/#{{ slug }}" target="_blank" rel="noopener">View on website ↗</a>
+</div>
+<div class="stats">
+  <div class="card stat"><span class="muted">Open enquiries</span><span class="big">{{ open_enquiries }}</span></div>
+  <div class="card stat"><span class="muted">Open tasks</span><span class="big">{{ tasks|rejectattr('status', 'equalto', 'done')|list|length }}</span></div>
+  <div class="card stat"><span class="muted">Notes</span><span class="big">{{ notes|length }}</span></div>
+</div>
+<div class="grid2">
+  <div>
+    <section class="card">
+      <h2>Tasks</h2>
+      {% if tasks %}
+      <table>{% for t in tasks %}{% with hide_product=True %}{% include "_task_row.html" %}{% endwith %}{% endfor %}</table>
+      {% else %}<p class="muted">No open tasks for {{ name }}.</p>{% endif %}
+      <p class="small"><a href="{{ url_for('products.page', slug=slug, done=('0' if show_done else '1')) }}">{{ 'Hide' if show_done else 'Show' }} finished tasks</a></p>
+      <form method="post" action="{{ url_for('tasks.create') }}" class="row">
+        {% include "_csrf.html" %}
+        <input type="hidden" name="product" value="{{ slug }}">
+        <input name="title" placeholder="Add a {{ name }} task" required class="grow">
+        {% with field='assignee_id', selected=current_user.id %}{% include "_user_select.html" %}{% endwith %}
+        <input type="date" name="due_date" aria-label="Due date">
+        <button>Add</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Enquiries</h2>
+      {% if enquiries %}
+      <table>
+        {% for r in enquiries %}
+        <tr>
+          <td>{{ r.received_at.strftime('%b %d') }}</td>
+          <td><a href="{{ url_for('inbox.detail', req_id=r.id) }}">{{ r.name }}</a>{% if r.company %} <span class="muted">· {{ r.company }}</span>{% endif %}</td>
+          <td><span class="pill s-{{ r.status }}">{{ r.status }}</span></td>
+          <td>{{ r.assignee.name if r.assignee else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="muted">No {{ name }} enquiries yet. They arrive from the Enquire button on the Products page.</p>{% endif %}
+    </section>
+  </div>
+  <section class="card" id="notes">
+    <h2>Notes</h2>
+    <form method="post" action="{{ url_for('products.add_note', slug=slug) }}">
+      {% include "_csrf.html" %}
+      <textarea name="body" rows="3" placeholder="Ideas, client feedback, bugs to fix, release plans…" required></textarea>
+      <p><button>Add note</button></p>
+    </form>
+    {% for n in notes %}
+    <div class="note">
+      <p class="msg">{{ n.body }}</p>
+      <div class="muted small">{{ n.author.name }} · {{ n.created_at.strftime('%b %d, %Y') }}
+        {% if n.author_id == current_user.id or current_user.is_admin %}
+        <form method="post" action="{{ url_for('products.delete_note', slug=slug, note_id=n.id) }}" class="inline-del">{% include "_csrf.html" %}<button class="link">delete</button></form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

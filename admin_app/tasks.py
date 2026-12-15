@@ -4,7 +4,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 
-from .models import Appointment, Task, User, WebsiteRequest, db
+from .models import PRODUCTS, Appointment, Task, User, WebsiteRequest, db
 from .utils import parse_date, parse_int
 
 bp = Blueprint("tasks", __name__)
@@ -28,8 +28,11 @@ def today():
         .all()
     )
     new_requests = WebsiteRequest.query.filter_by(status="new").count()
+    from .clients import ending_soon
+
     return render_template(
-        "today.html", tasks=my_tasks, appointments=appointments, new_requests=new_requests, today=today_
+        "today.html", tasks=my_tasks, appointments=appointments, new_requests=new_requests, today=today_,
+        ending=ending_soon(),
     )
 
 
@@ -65,6 +68,8 @@ def _fill(task: Task) -> bool:
     task.assignee_id = assignee if assignee and db.session.get(User, assignee) else None
     if request.form.get("status") in Task.STATUSES:
         task.status = request.form["status"]
+    if "product" in request.form:
+        task.product = request.form["product"] if request.form["product"] in PRODUCTS else None
     return True
 
 

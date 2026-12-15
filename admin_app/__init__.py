@@ -82,9 +82,9 @@ def create_app(config: dict | None = None) -> Flask:
     db.init_app(app)
     login_manager.init_app(app)
 
-    from . import admin, auth, calendar, demo, finance, inbox, tasks
+    from . import admin, auth, calendar, clients, demo, finance, inbox, invoices, products, tasks
 
-    for module in (auth, tasks, calendar, inbox, finance, admin):
+    for module in (auth, tasks, calendar, inbox, clients, products, finance, invoices, admin):
         app.register_blueprint(module.bp, url_prefix=PREFIX + (module.bp.url_prefix or ""))
     app.register_blueprint(inbox.public_bp)  # /api/enquiry, used by the contact form
 
@@ -99,11 +99,38 @@ def create_app(config: dict | None = None) -> Flask:
     _register_commands(app)
     demo.register(app)
 
+    @app.context_processor
+    def nav_products():
+        from .models import PRODUCTS
+
+        return {"PRODUCTS": PRODUCTS, "CURRENCY": os.environ.get("CURRENCY", "ZMW")}
+
     with app.app_context():
         db.create_all()
+        _add_missing_columns()
         _bootstrap_admin()
 
     return app
+
+
+# Columns added after the first release. create_all() makes new tables but never
+# changes existing ones, so add these by hand when an older database lacks them.
+NEW_COLUMNS = {
+    "task": {"product": "VARCHAR(30)"},
+    "website_request": {"product": "VARCHAR(30)", "client_id": "INTEGER REFERENCES client(id)"},
+}
+
+
+def _add_missing_columns() -> None:
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(db.engine)
+    for table, columns in NEW_COLUMNS.items():
+        existing = {c["name"] for c in inspector.get_columns(table)}
+        for name, sql_type in columns.items():
+            if name not in existing:
+                with db.engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
 
 
 def _bootstrap_admin() -> None:

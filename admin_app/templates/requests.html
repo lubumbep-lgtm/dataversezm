@@ -9,6 +9,7 @@
   <a href="{{ url_for('inbox.index', status=status) }}" class="{{ 'on' if not service }}">Any service</a>
   {% for s in WR.SERVICES %}<a href="{{ url_for('inbox.index', status=status, service=s) }}" class="{{ 'on' if service == s }}">{{ s }}</a>{% endfor %}
 </div>
+{% if product %}<p class="muted">Showing {{ PRODUCTS[product] }} enquiries only. <a href="{{ url_for('inbox.index', status=status) }}">Show all</a></p>{% endif %}
 <section class="card">
   {% if items %}
   <table>
@@ -17,7 +18,7 @@
     <tr>
       <td>{{ r.received_at.strftime('%b %d %H:%M') }}</td>
       <td><a href="{{ url_for('inbox.detail', req_id=r.id) }}">{{ r.name }}</a>{% if r.company %} <span class="muted">· {{ r.company }}</span>{% endif %}</td>
-      <td>{{ r.service }}</td>
+      <td>{% if r.product %}<a class="pill prod" href="{{ url_for('products.page', slug=r.product) }}">{{ r.product_name }}</a>{% else %}{{ r.service }}{% endif %}</td>
       <td><span class="pill s-{{ r.status }}">{{ r.status }}</span></td>
       <td>{{ r.assignee.name if r.assignee else '—' }}</td>
     </tr>

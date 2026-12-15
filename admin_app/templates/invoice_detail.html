@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}{{ inv.number }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('invoices.index') }}">← Invoices</a></p>
+<div class="head">
+  <h1>{{ inv.number }} <span class="pill s-{{ inv.display_status }}">{{ inv.display_status }}</span></h1>
+  <div>
+    <a class="btn" href="{{ url_for('invoices.printable', inv_id=inv.id) }}" target="_blank">Print or save as PDF</a>
+    {% if inv.status != 'paid' %}<a class="btn" href="{{ url_for('invoices.edit', inv_id=inv.id) }}">Edit</a>{% endif %}
+  </div>
+</div>
+<div class="grid2">
+  <section class="card">{% include "_invoice_body.html" %}</section>
+  <div>
+    <section class="card">
+      <h2>Status</h2>
+      {% if inv.status == 'draft' %}
+        <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="sent"><button>Mark as sent</button></form>
+        <p class="muted small">Print it or save it as a PDF and send it to the client, then mark it as sent.</p>
+      {% endif %}
+      {% if inv.status in ('draft', 'sent') %}
+        <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}" class="row">{% include "_csrf.html" %}<input type="hidden" name="status" value="paid">
+          <label class="inl">Paid on <input type="date" name="paid_on" value="{{ today.isoformat() }}"></label><button>Mark as paid</button></form>
+        <p class="muted small">Marking it paid adds {{ CURRENCY }} {{ "{:,.2f}".format(inv.total) }} to income under Finances.</p>
+        <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="cancelled"><button class="link">Cancel invoice</button></form>
+      {% elif inv.status == 'paid' %}
+        <p>Paid on {{ inv.paid_on.strftime('%d %B %Y') if inv.paid_on else '—' }} and recorded as income.</p>
+        <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="sent"><button class="link">Undo: mark as unpaid</button></form>
+      {% else %}
+        <form method="post" action="{{ url_for('invoices.set_status', inv_id=inv.id) }}">{% include "_csrf.html" %}<input type="hidden" name="status" value="draft"><button class="link">Reopen as draft</button></form>
+      {% endif %}
+    </section>
+    <section class="card">
+      <h2>Client</h2>
+      <p><a href="{{ url_for('clients.detail', client_id=inv.client_id) }}">{{ inv.client.display_name }}</a></p>
+    </section>
+    {% if inv.status == 'draft' %}
+    <form method="post" action="{{ url_for('invoices.delete', inv_id=inv.id) }}">{% include "_csrf.html" %}<button class="danger">Delete draft</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -3,6 +3,7 @@
 <div class="head">
   <h1>Finances {{ year }}</h1>
   <div>
+    <a class="btn" href="{{ url_for('invoices.index') }}">Invoices</a>
     <a class="btn" href="{{ url_for('finance.index', year=year-1) }}">← {{ year-1 }}</a>
     <a class="btn" href="{{ url_for('finance.index', year=year+1) }}">{{ year+1 }} →</a>
   </div>

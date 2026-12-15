@@ -36,3 +36,32 @@ var enq=document.getElementById('enquiry'); if(enq) enq.addEventListener('submit
   .then(function(){ if(btn) btn.disabled=false; });
 });
 
+
+// Product enquiry dialog (Products page): sends to /api/enquiry, which files it in /admin under that product.
+(function(){
+  var dlg=document.getElementById('enquire-dialog'); if(!dlg||!dlg.showModal) return;
+  var form=document.getElementById('product-enquiry'), note=form.querySelector('.enq-note'), btn=form.querySelector('button[type=submit]');
+  document.querySelectorAll('[data-enquire]').forEach(function(b){
+    b.addEventListener('click',function(){
+      form.reset(); note.textContent=''; note.className='enq-note'; btn.disabled=false; btn.hidden=false;
+      form.product.value=b.getAttribute('data-enquire');
+      dlg.querySelector('[data-product-name]').textContent=b.getAttribute('data-name');
+      dlg.showModal(); form.name.focus();
+    });
+  });
+  dlg.querySelector('[data-close]').addEventListener('click',function(){ dlg.close(); });
+  dlg.addEventListener('click',function(e){ if(e.target===dlg) dlg.close(); });
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(!form.reportValidity()) return;
+    var data={}; ['product','website','name','email','phone','company','message'].forEach(function(k){ data[k]=form[k].value.trim(); });
+    btn.disabled=true;
+    fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+      .then(function(r){ return r.json().catch(function(){return {};}).then(function(d){ return {ok:r.ok,d:d}; }); })
+      .then(function(res){
+        if(res.ok){ note.textContent='Thank you, '+data.name.split(' ')[0]+'. We got your enquiry and will be in touch soon.'; note.className='enq-note ok'; btn.hidden=true; }
+        else { note.textContent=(res.d&&res.d.error)||'Something went wrong. Please email dataversezm@gmail.com.'; note.className='enq-note err'; btn.disabled=false; }
+      })
+      .catch(function(){ note.textContent='We could not send that just now. Please email dataversezm@gmail.com.'; note.className='enq-note err'; btn.disabled=false; });
+  });
+})();

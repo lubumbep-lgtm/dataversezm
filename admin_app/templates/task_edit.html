@@ -8,6 +8,7 @@
   <label>Assigned to {% with field='assignee_id', selected=task.assignee_id %}{% include "_user_select.html" %}{% endwith %}</label>
   <label>Due <input type="date" name="due_date" value="{{ task.due_date.isoformat() if task.due_date else '' }}"></label>
   <label>Priority <select name="priority">{% for p in Task.PRIORITIES %}<option {{ 'selected' if p == task.priority }}>{{ p }}</option>{% endfor %}</select></label>
+  <label>Product {% with selected_product=task.product %}{% include "_product_select.html" %}{% endwith %}</label>
   <label>Status <select name="status">{% for s in Task.STATUSES %}<option value="{{ s }}" {{ 'selected' if s == task.status }}>{{ s.replace('_',' ') }}</option>{% endfor %}</select></label>
   <p class="muted">Created by {{ task.created_by.name }} on {{ task.created_at.strftime('%b %d, %Y') }}</p>
   <button>Save</button>

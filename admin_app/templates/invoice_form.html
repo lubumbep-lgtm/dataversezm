@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}{{ inv.number if inv else 'New invoice' }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('invoices.detail', inv_id=inv.id) if inv else url_for('invoices.index') }}">← {{ inv.number if inv else 'Invoices' }}</a></p>
+<h1>{{ 'Edit ' ~ inv.number if inv else 'New invoice' }}</h1>
+<form method="post" class="card">
+  {% include "_csrf.html" %}
+  <div class="row">
+    <label class="grow">Client
+      <select name="client_id" required>
+        <option value="">Choose a client…</option>
+        {% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if c.id == client_id }}>{{ c.display_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Issue date <input type="date" name="issue_date" value="{{ inv.issue_date.isoformat() if inv else today.isoformat() }}"></label>
+    <label>Due date <input type="date" name="due_date" value="{{ (inv.due_date.isoformat() if inv.due_date else '') if inv else default_due }}"></label>
+  </div>
+  <table class="lines">
+    <tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price ({{ CURRENCY }})</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><input name="item_description" value="{{ r.description }}" placeholder="{{ 'e.g. Zogulitsa monthly subscription' if loop.first }}"></td>
+      <td><input name="item_quantity" value="{{ r.quantity }}" inputmode="decimal" class="num"></td>
+      <td><input name="item_price" value="{{ r.price }}" inputmode="decimal" class="num"></td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted small">Leave unused lines empty. Save and edit again for more lines.</p>
+  <label>Notes on the invoice (payment details, thank-you note) <textarea name="notes" rows="3">{{ inv.notes if inv else '' }}</textarea></label>
+  <button>{{ 'Save invoice' if inv else 'Create draft' }}</button>
+</form>
+{% endblock %}
