@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}Calendar{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ month_name }} {{ year }}</h1>
+  <div>
+    <a class="btn" href="{{ url_for('calendar.month', year=prev_m[0], month=prev_m[1]) }}">←</a>
+    <a class="btn" href="{{ url_for('calendar.month') }}">Today</a>
+    <a class="btn" href="{{ url_for('calendar.month', year=next_m[0], month=next_m[1]) }}">→</a>
+  </div>
+</div>
+<table class="cal">
+  <tr>{% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<th>{{ d }}</th>{% endfor %}</tr>
+  {% for week in weeks %}<tr>
+    {% for day in week %}
+    <td class="{{ 'other' if day.month != month }} {{ 'today' if day == today }}">
+      <div class="num">{{ day.day }}</div>
+      {% for a in by_day.get(day, []) %}
+        <a class="ev" href="{{ url_for('calendar.edit', appt_id=a.id) }}" title="{{ a.title }}">{{ a.start.strftime('%H:%M') }} {{ a.title }}</a>
+      {% endfor %}
+    </td>
+    {% endfor %}
+  </tr>{% endfor %}
+</table>
+<form method="post" action="{{ url_for('calendar.create') }}" class="card row">
+  {% include "_csrf.html" %}
+  <input name="title" placeholder="New appointment" required class="grow">
+  <input type="datetime-local" name="start" required>
+  <input type="datetime-local" name="end">
+  <input name="location" placeholder="Where">
+  {% with field='owner_id', selected=current_user.id %}{% include "_user_select.html" %}{% endwith %}
+  <button>Add</button>
+</form>
+{% endblock %}

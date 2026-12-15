@@ -10,5 +10,28 @@
       "destination": "/services/#work",
       "permanent": true
     }
-  ]
+  ],
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/admin/",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/admin/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/enquiry",
+      "destination": "/api/index"
+    }
+  ],
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "admin_app/**"
+    }
+  }
 }

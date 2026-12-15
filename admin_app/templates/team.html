@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}Team{% endblock %}
+{% block content %}
+<h1>Team</h1>
+<section class="card">
+  <table>
+    <tr><th>Name</th><th>Email</th><th>Role</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr>
+    {% for u in users %}
+    <tr class="{{ 'done' if not u.active }}">
+      <td>{{ u.name }}</td><td>{{ u.email }}</td>
+      <td>{{ 'Admin' if u.is_admin else 'Employee' }}{% if not u.active %} (disabled){% endif %}</td>
+      {% if current_user.is_admin %}<td class="actions">
+        <form method="post" action="{{ url_for('admin.reset', user_id=u.id) }}">{% include "_csrf.html" %}<button class="link">reset password</button></form>
+        {% if u.id != current_user.id %}<form method="post" action="{{ url_for('admin.toggle', user_id=u.id) }}">{% include "_csrf.html" %}<button class="link">{{ 'disable' if u.active else 'enable' }}</button></form>{% endif %}
+      </td>{% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% if current_user.is_admin %}
+<form method="post" action="{{ url_for('admin.create') }}" class="card row">
+  {% include "_csrf.html" %}
+  <input name="name" placeholder="Full name" required>
+  <input type="email" name="email" placeholder="Work email" required class="grow">
+  <label class="check"><input type="checkbox" name="is_admin"> Admin</label>
+  <button>Add employee</button>
+</form>
+{% endif %}
+{% endblock %}

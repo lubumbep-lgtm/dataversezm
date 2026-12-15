@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('calendar.month', year=a.start.year, month=a.start.month) }}">← Calendar</a></p>
+<form method="post" class="card narrow">
+  {% include "_csrf.html" %}
+  <label>Title <input name="title" value="{{ a.title }}" required></label>
+  <label>Starts <input type="datetime-local" name="start" value="{{ a.start.strftime('%Y-%m-%dT%H:%M') }}" required></label>
+  <label>Ends <input type="datetime-local" name="end" value="{{ a.end.strftime('%Y-%m-%dT%H:%M') if a.end else '' }}"></label>
+  <label>Where <input name="location" value="{{ a.location }}"></label>
+  <label>Who {% with field='owner_id', selected=a.owner_id %}{% include "_user_select.html" %}{% endwith %}</label>
+  <label>Notes <textarea name="notes" rows="4">{{ a.notes }}</textarea></label>
+  <button>Save</button>
+</form>
+<form method="post" action="{{ url_for('calendar.delete', appt_id=a.id) }}">{% include "_csrf.html" %}<button class="danger">Delete appointment</button></form>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block title %}Website requests{% endblock %}
+{% block content %}
+<h1>Website requests</h1>
+<div class="filters">
+  <a href="{{ url_for('inbox.index', status='open', service=service) }}" class="{{ 'on' if status == 'open' }}">Open</a>
+  {% for s in WR.STATUSES %}<a href="{{ url_for('inbox.index', status=s, service=service) }}" class="{{ 'on' if status == s }}">{{ s }} ({{ counts[s] }})</a>{% endfor %}
+  <a href="{{ url_for('inbox.index', status='all', service=service) }}" class="{{ 'on' if status == 'all' }}">All</a>
+  <span class="sep"></span>
+  <a href="{{ url_for('inbox.index', status=status) }}" class="{{ 'on' if not service }}">Any service</a>
+  {% for s in WR.SERVICES %}<a href="{{ url_for('inbox.index', status=status, service=s) }}" class="{{ 'on' if service == s }}">{{ s }}</a>{% endfor %}
+</div>
+<section class="card">
+  {% if items %}
+  <table>
+    <tr><th>Received</th><th>From</th><th>Service</th><th>Status</th><th>Owner</th></tr>
+    {% for r in items %}
+    <tr>
+      <td>{{ r.received_at.strftime('%b %d %H:%M') }}</td>
+      <td><a href="{{ url_for('inbox.detail', req_id=r.id) }}">{{ r.name }}</a>{% if r.company %} <span class="muted">· {{ r.company }}</span>{% endif %}</td>
+      <td>{{ r.service }}</td>
+      <td><span class="pill s-{{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.assignee.name if r.assignee else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No requests here.</p>{% endif %}
+</section>
+<details class="card">
+  <summary>Log a request that came in by phone or email</summary>
+  <form method="post" action="{{ url_for('inbox.manual') }}" class="row">
+    {% include "_csrf.html" %}
+    <input name="name" placeholder="Name" required>
+    <input type="email" name="email" placeholder="Email" required>
+    <input name="company" placeholder="Company">
+    <select name="service">{% for s in WR.SERVICES %}<option>{{ s }}</option>{% endfor %}</select>
+    <textarea name="message" placeholder="What do they need?" class="full"></textarea>
+    <button>Add request</button>
+  </form>
+</details>
+{% endblock %}
