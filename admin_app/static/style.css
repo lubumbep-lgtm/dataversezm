@@ -131,3 +131,13 @@ table.lines input.num { text-align: right; }
 .inv-lines th { color: var(--ink); border-bottom: 2px solid var(--ink); }
 .inv-total td { font-weight: 800; font-size: 1.05rem; border-top: 2px solid var(--ink); border-bottom: 0; }
 .inv-notes { margin-top: 1.2rem; padding: .8rem; background: #fafbfc; border-radius: 6px; }
+.pill.s-partially-paid { background: #fff4de; color: #92580a; }
+.pill.s-accepted { background: #e3f6ec; color: var(--pos); }
+.pill.s-declined, .pill.s-expired { background: #eef0f3; color: var(--muted); }
+.progress { height: 8px; background: #eef0f3; border-radius: 99px; overflow: hidden; margin: .6rem 0 1rem; }
+.progress span { display: block; height: 100%; background: var(--pos); }
+.paybox { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.paybox h3 { font-size: .95rem; margin: 0 0 .6rem; }
+.paybox .row { margin-bottom: .6rem; }
+button.ok { background: var(--pos); }
+.inv-sub td { border-bottom: 0; padding-top: .2rem; padding-bottom: .2rem; }

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="robots" content="noindex">
-<title>{{ inv.number }} · {{ inv.client.company or inv.client.name }}</title>
+<title>{{ doc.number }} · {{ doc.client.company or doc.client.name }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <style>
   body { background: #fff; }
@@ -11,7 +11,7 @@
 </style>
 </head><body>
 <div class="wrap">
-  <div class="bar"><a class="btn" href="{{ url_for('invoices.detail', inv_id=inv.id) }}">Back</a><button onclick="window.print()">Print or save as PDF</button></div>
-  {% include "_invoice_body.html" %}
+  <div class="bar"><a class="btn" href="{{ back }}">Back</a><button onclick="window.print()">Print or save as PDF</button></div>
+  {% include "_doc_body.html" %}
 </div>
 </body></html>

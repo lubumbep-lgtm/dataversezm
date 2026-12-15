@@ -1,0 +1,40 @@
+{# A printable invoice or quotation. Needs: doc, kind ("invoice" or "quote"), company. #}
+<div class="inv">
+  <div class="inv-head">
+    <div>
+      <div class="inv-brand">DataVerse<span>ZM</span></div>
+      <div class="small">{{ company.name }}<br>{{ company.reg }}<br>{{ company.email }} · {{ company.phone }}<br>{{ company.web }}</div>
+    </div>
+    <div class="inv-meta">
+      <div class="inv-title">{{ 'INVOICE' if kind == 'invoice' else 'QUOTATION' }}</div>
+      <div><b>{{ doc.number }}</b></div>
+      <div class="small">Issued {{ doc.issue_date.strftime('%d %B %Y') }}
+        {% if kind == 'invoice' and doc.due_date %}<br>Due {{ doc.due_date.strftime('%d %B %Y') }}{% endif %}
+        {% if kind == 'quote' and doc.valid_until %}<br>Valid until {{ doc.valid_until.strftime('%d %B %Y') }}{% endif %}</div>
+      {% if kind == 'invoice' and doc.status == 'paid' %}<div class="paid-stamp">PAID{% if doc.paid_on %} {{ doc.paid_on.strftime('%d %b %Y') }}{% endif %}</div>{% endif %}
+    </div>
+  </div>
+  <div class="inv-to">
+    <div class="muted small">{{ 'BILL TO' if kind == 'invoice' else 'PREPARED FOR' }}</div>
+    <b>{{ doc.client.company or doc.client.name }}</b><br>
+    {% if doc.client.company %}{{ doc.client.name }}<br>{% endif %}
+    {% if doc.client.address %}<span class="pre">{{ doc.client.address }}</span><br>{% endif %}
+    {{ doc.client.email }}{% if doc.client.phone %} · {{ doc.client.phone }}{% endif %}
+  </div>
+  <table class="inv-lines">
+    <tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr>
+    {% for i in doc.items %}
+    <tr><td>{{ i.description }}</td><td class="r">{{ i.quantity.normalize() }}</td><td class="r">{{ "{:,.2f}".format(i.unit_price_cents / 100) }}</td><td class="r">{{ "{:,.2f}".format(i.total_cents / 100) }}</td></tr>
+    {% endfor %}
+    {% if kind == 'invoice' and doc.payments %}
+    <tr class="inv-sub"><td colspan="3" class="r">Total ({{ CURRENCY }})</td><td class="r">{{ "{:,.2f}".format(doc.total) }}</td></tr>
+    {% for p in doc.payments %}
+    <tr class="inv-sub"><td colspan="3" class="r">Paid {{ p.paid_on.strftime('%d %b %Y') }}{% if p.method %} ({{ p.method }}){% endif %}</td><td class="r">−{{ "{:,.2f}".format(p.amount) }}</td></tr>
+    {% endfor %}
+    <tr class="inv-total"><td colspan="3" class="r">Balance due ({{ CURRENCY }})</td><td class="r">{{ "{:,.2f}".format(doc.balance) }}</td></tr>
+    {% else %}
+    <tr class="inv-total"><td colspan="3" class="r">{{ 'Total due' if kind == 'invoice' else 'Total' }} ({{ CURRENCY }})</td><td class="r">{{ "{:,.2f}".format(doc.total) }}</td></tr>
+    {% endif %}
+  </table>
+  {% if doc.notes %}<div class="inv-notes pre">{{ doc.notes }}</div>{% endif %}
+</div>

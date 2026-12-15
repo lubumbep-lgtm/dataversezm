@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Quotations{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Quotations</h1>
+  <div><a class="btn" href="{{ url_for('invoices.index') }}">Invoices</a> <a class="btn primary" href="{{ url_for('quotes.create') }}">New quotation</a></div>
+</div>
+<div class="stats">
+  <div class="card stat"><span class="muted">Waiting for an answer</span><span class="big">{{ CURRENCY }} {{ "{:,.2f}".format(awaiting_total) }}</span><span class="muted small">{{ awaiting_count }} quotation{{ '' if awaiting_count == 1 else 's' }} sent</span></div>
+</div>
+<div class="filters">
+  {% for key, label in [('open','Open'),('draft','Draft'),('sent','Sent'),('accepted','Accepted'),('declined','Declined'),('expired','Expired'),('all','All')] %}
+  <a href="{{ url_for('quotes.index', status=key) }}" class="{{ 'on' if status == key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<section class="card">
+  {% if quotes %}
+  <table>
+    <tr><th>Number</th><th>Client</th><th>Issued</th><th>Valid until</th><th class="r">Total</th><th>Status</th></tr>
+    {% for q in quotes %}
+    <tr>
+      <td><a href="{{ url_for('quotes.detail', quote_id=q.id) }}">{{ q.number }}</a></td>
+      <td><a href="{{ url_for('clients.detail', client_id=q.client_id) }}">{{ q.client.display_name }}</a></td>
+      <td>{{ q.issue_date.strftime('%b %d') }}</td>
+      <td>{{ q.valid_until.strftime('%b %d') if q.valid_until else '' }}</td>
+      <td class="r">{{ "{:,.2f}".format(q.total) }}</td>
+      <td><span class="pill s-{{ q.display_status }}">{{ q.display_status }}</span>{% if q.invoice %} <a class="small" href="{{ url_for('invoices.detail', inv_id=q.invoice_id) }}">→ {{ q.invoice.number }}</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No quotations here.</p>{% endif %}
+</section>
+{% endblock %}

@@ -5,7 +5,8 @@ from datetime import date, datetime, time, timedelta
 import click
 
 from .models import (
-    Appointment, Client, Invoice, InvoiceItem, ProductNote, Subscription, Task, Transaction, User, WebsiteRequest, db,
+    Appointment, Client, Invoice, InvoiceItem, Payment, ProductNote, Quote, QuoteItem, Subscription, Task, Transaction,
+    User, WebsiteRequest, db,
 )
 
 
@@ -89,13 +90,29 @@ def register(app):
             (clients[0], "sent", [("Zogulitsa monthly subscription (3 branches)", 1, 85000)], -20),
             (clients[1], "paid", [("Antchito annual licence (45 staff)", 1, 1800000), ("Onboarding and data import", 1, 250000)], -40),
             (clients[3], "draft", [("Data literacy workshop, 1 day", 1, 450000), ("Workshop materials", 12, 2500)], 0),
+            (clients[2], "partial", [("Nkuku annual licence", 1, 600000), ("On-farm setup and training", 1, 150000)], -10),
         ], start=1):
             inv = Invoice(number=f"INV-{today.year}-{n:04d}", client_id=c.id, status=status, created_by_id=a.id,
                           issue_date=today + timedelta(days=issued), due_date=today + timedelta(days=issued + 14),
                           notes="Bank: Zanaco, Account 0000000000, Branch Cairo Road.\nThank you for your business.")
             inv.items = [InvoiceItem(position=i, description=d, quantity=q, unit_price_cents=p) for i, (d, q, p) in enumerate(items)]
+            if status == "partial":
+                inv.status = "sent"
+                inv.payments = [Payment(amount_cents=300000, paid_on=today - timedelta(days=4), method="mobile money",
+                                        reference="Airtel 88213", created_by_id=a.id)]
             if status == "paid":
                 inv.paid_on = today + timedelta(days=issued + 5)
+                inv.payments = [Payment(amount_cents=inv.total_cents, paid_on=inv.paid_on, method="bank transfer",
+                                        created_by_id=a.id)]
             db.session.add(inv)
+        for n, (c, status, items, valid) in enumerate([
+            (clients[0], "sent", [("Zogulitsa: add 2 more branches (annual)", 2, 420000), ("Barcode scanners", 2, 95000)], 20),
+            (clients[3], "accepted", [("Customer churn model", 1, 2800000), ("Dashboard and handover", 1, 600000)], 25),
+        ], start=1):
+            db.session.add(Quote(number=f"QUO-{today.year}-{n:04d}", client_id=c.id, status=status, created_by_id=a.id,
+                                 issue_date=today - timedelta(days=5), valid_until=today + timedelta(days=valid),
+                                 notes="Prices exclude VAT. Valid for the period shown.",
+                                 items=[QuoteItem(position=i, description=d, quantity=q, unit_price_cents=p)
+                                        for i, (d, q, p) in enumerate(items)]))
         db.session.commit()
         click.echo("Demo data added. Sign in as admin@example.com / demo-password")

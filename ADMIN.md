@@ -9,7 +9,8 @@ The team's private workspace lives on the same site, at **https://dataversezm.co
 - **Clients**: contact details, which products or services each client uses, and subscription start and end dates. Subscriptions ending within 30 days are highlighted here and on Today.
 - **Zogulitsa, Antchito, Nkuku**: one page per product with its enquiries, its own tasks and a notes board.
 - **Finances** (admins only): income and expenses, yearly totals, a monthly chart and spending by category.
-- **Invoices** (admins only): invoices for clients with line items and due dates. Each one moves through draft, sent and paid, and shows as overdue after its due date. You can print it or save it as a PDF. Marking an invoice paid adds it to income automatically.
+- **Quotations** (admins only): quotes for clients with line items and a valid-until date. Each one moves through draft, sent, accepted or declined, and shows as expired once its date passes. You can print it or save it as a PDF, and turn an accepted quote into a draft invoice with one click.
+- **Invoices** (admins only): invoices for clients with line items and due dates. You can record full or partial payments with a date, method and reference. Each invoice shows its balance due and moves through draft, sent, partially paid and paid, and shows as overdue after its due date. Every payment is added to income automatically, and removing a payment removes its income entry.
 - **Team**: each employee has their own login. Admins add people, reset passwords and disable accounts.
 
 The public pages are unchanged static HTML. Only `/admin/*` and `/api/enquiry` run code: a small Python (Flask) app in `admin_app/`, deployed by Vercel as a serverless function (`api/index.py`, routed in `vercel.json`).

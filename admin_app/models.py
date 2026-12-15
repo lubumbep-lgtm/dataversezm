@@ -163,6 +163,7 @@ class Client(db.Model):
         "Subscription", back_populates="client", cascade="all, delete-orphan", order_by="Subscription.end_date"
     )
     invoices = db.relationship("Invoice", back_populates="client", order_by="Invoice.issue_date.desc()")
+    quotes = db.relationship("Quote", back_populates="client", order_by="Quote.issue_date.desc()")
     requests = db.relationship("WebsiteRequest", back_populates="client", order_by="WebsiteRequest.received_at.desc()")
 
     @property
@@ -218,13 +219,106 @@ class Invoice(db.Model):
     due_date = db.Column(db.Date)
     status = db.Column(db.String(20), nullable=False, default="draft")
     notes = db.Column(db.Text, default="")
-    paid_on = db.Column(db.Date)
-    transaction_id = db.Column(db.Integer, db.ForeignKey("transaction.id"))
+    paid_on = db.Column(db.Date)  # date the balance reached zero
+    transaction_id = db.Column(db.Integer, db.ForeignKey("transaction.id"))  # legacy: single full payment
     created_by_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow)
 
     client = db.relationship("Client", back_populates="invoices")
     items = db.relationship("InvoiceItem", cascade="all, delete-orphan", order_by="InvoiceItem.position")
+    payments = db.relationship(
+        "Payment", back_populates="invoice", cascade="all, delete-orphan", order_by="Payment.paid_on"
+    )
+
+    @property
+    def total_cents(self) -> int:
+        return sum(i.total_cents for i in self.items)
+
+    @property
+    def total(self) -> float:
+        return self.total_cents / 100
+
+    @property
+    def paid_cents(self) -> int:
+        return sum(p.amount_cents for p in self.payments)
+
+    @property
+    def balance_cents(self) -> int:
+        return max(self.total_cents - self.paid_cents, 0)
+
+    @property
+    def balance(self) -> float:
+        return self.balance_cents / 100
+
+    @property
+    def display_status(self) -> str:
+        if self.status == "sent":
+            if self.due_date and self.due_date < date.today():
+                return "overdue"
+            if self.paid_cents:
+                return "partially paid"
+        return self.status
+
+    def refresh_paid_status(self) -> None:
+        """Paid once payments cover the total; back to sent if a payment is removed."""
+        if self.total_cents and self.paid_cents >= self.total_cents:
+            self.status = "paid"
+            self.paid_on = max(p.paid_on for p in self.payments)
+        elif self.status == "paid":
+            self.status = "sent"
+            self.paid_on = None
+
+
+class InvoiceItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_id = db.Column(db.Integer, db.ForeignKey("invoice.id"), nullable=False)
+    position = db.Column(db.Integer, default=0)
+    description = db.Column(db.String(255), nullable=False)
+    quantity = db.Column(db.Numeric(10, 2), nullable=False, default=1)
+    unit_price_cents = db.Column(db.Integer, nullable=False)
+
+    @property
+    def total_cents(self) -> int:
+        return int(round(float(self.quantity) * self.unit_price_cents))
+
+
+class Payment(db.Model):
+    METHODS = ["bank transfer", "mobile money", "cash", "card", "cheque", "other"]
+
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_id = db.Column(db.Integer, db.ForeignKey("invoice.id"), nullable=False)
+    amount_cents = db.Column(db.Integer, nullable=False)
+    paid_on = db.Column(db.Date, nullable=False, default=date.today)
+    method = db.Column(db.String(30), default="")
+    reference = db.Column(db.String(120), default="")
+    transaction_id = db.Column(db.Integer, db.ForeignKey("transaction.id"))
+    created_by_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    invoice = db.relationship("Invoice", back_populates="payments")
+
+    @property
+    def amount(self) -> float:
+        return self.amount_cents / 100
+
+
+class Quote(db.Model):
+    STATUSES = ["draft", "sent", "accepted", "declined"]
+
+    id = db.Column(db.Integer, primary_key=True)
+    number = db.Column(db.String(30), unique=True, nullable=False)
+    client_id = db.Column(db.Integer, db.ForeignKey("client.id"), nullable=False)
+    issue_date = db.Column(db.Date, nullable=False, default=date.today)
+    valid_until = db.Column(db.Date)
+    status = db.Column(db.String(20), nullable=False, default="draft")
+    notes = db.Column(db.Text, default="")
+    invoice_id = db.Column(db.Integer, db.ForeignKey("invoice.id"))
+    created_by_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    client = db.relationship("Client", back_populates="quotes")
+    items = db.relationship("QuoteItem", cascade="all, delete-orphan", order_by="QuoteItem.position")
+    invoice = db.relationship("Invoice")
 
     @property
     def total_cents(self) -> int:
@@ -236,14 +330,14 @@ class Invoice(db.Model):
 
     @property
     def display_status(self) -> str:
-        if self.status == "sent" and self.due_date and self.due_date < date.today():
-            return "overdue"
+        if self.status == "sent" and self.valid_until and self.valid_until < date.today():
+            return "expired"
         return self.status
 
 
-class InvoiceItem(db.Model):
+class QuoteItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    invoice_id = db.Column(db.Integer, db.ForeignKey("invoice.id"), nullable=False)
+    quote_id = db.Column(db.Integer, db.ForeignKey("quote.id"), nullable=False)
     position = db.Column(db.Integer, default=0)
     description = db.Column(db.String(255), nullable=False)
     quantity = db.Column(db.Numeric(10, 2), nullable=False, default=1)
