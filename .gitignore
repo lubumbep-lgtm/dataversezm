@@ -1,3 +1,12 @@
 .DS_Store
 Claude outputs/
 index-onepage-backup.html
+
+# Admin app (Python)
+.env
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+instance/
+*.db

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}Tasks{% endblock %}
+{% block content %}
+<h1>Tasks</h1>
+<form method="post" action="{{ url_for('tasks.create') }}" class="card row">
+  {% include "_csrf.html" %}
+  <input name="title" placeholder="What needs doing?" required class="grow">
+  {% with field='assignee_id', selected=current_user.id %}{% include "_user_select.html" %}{% endwith %}
+  <input type="date" name="due_date">
+  <select name="priority">{% for p in Task.PRIORITIES %}<option {{ 'selected' if p == 'normal' }}>{{ p }}</option>{% endfor %}</select>
+  <button>Assign</button>
+</form>
+<div class="filters">
+  {% for key, label in [('all','Everyone'),('me','Assigned to me'),('by_me','Assigned by me')] %}
+    <a href="{{ url_for('tasks.index', who=key, status=status) }}" class="{{ 'on' if who == key }}">{{ label }}</a>
+  {% endfor %}
+  <span class="sep"></span>
+  {% for key, label in [('open','Open'),('done','Done'),('all','All')] %}
+    <a href="{{ url_for('tasks.index', who=who, status=key) }}" class="{{ 'on' if status == key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<section class="card">
+  {% if tasks %}
+  <table>
+    <tr><th></th><th>Task</th><th>Assigned to</th><th>Due</th></tr>
+    {% for t in tasks %}{% include "_task_row.html" %}{% endfor %}
+  </table>
+  {% else %}<p class="muted">No tasks here.</p>{% endif %}
+</section>
+{% endblock %}

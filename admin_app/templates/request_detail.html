@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}{{ item.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('inbox.index') }}">← Website requests</a></p>
+<h1>{{ item.name }}{% if item.company %} <span class="muted">· {{ item.company }}</span>{% endif %}</h1>
+<div class="grid2">
+  <section class="card">
+    <p><b>Service:</b> {{ item.service }}</p>
+    <p><b>Email:</b> <a href="mailto:{{ item.email }}">{{ item.email }}</a></p>
+    {% if item.phone %}<p><b>Phone:</b> {{ item.phone }}</p>{% endif %}
+    <p><b>Received:</b> {{ item.received_at.strftime('%b %d, %Y %H:%M') }} UTC</p>
+    <h2>Message</h2>
+    <p class="msg">{{ item.message or '(no message)' }}</p>
+  </section>
+  <form method="post" class="card">
+    {% include "_csrf.html" %}
+    <label>Status <select name="status">{% for s in WR.STATUSES %}<option {{ 'selected' if s == item.status }}>{{ s }}</option>{% endfor %}</select></label>
+    <label>Owner {% with field='assignee_id', selected=item.assignee_id %}{% include "_user_select.html" %}{% endwith %}</label>
+    <button>Update</button>
+  </form>
+</div>
+{% endblock %}

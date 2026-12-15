@@ -1,0 +1,4 @@
+<select name="{{ field }}">
+  <option value="">Nobody</option>
+  {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == selected }}>{{ u.name }}</option>{% endfor %}
+</select>

@@ -199,6 +199,10 @@
   .field textarea{border-radius:22px;min-height:96px;resize:vertical}
   .field.full{grid-column:1/-1}
   form .btn{justify-self:start}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .form-note{grid-column:1/-1;font-size:14px;font-weight:600}
+  .form-note:empty{display:none}
+  .form-note.ok,.form-note.err{color:#fff} .form-note.err{background:rgba(232,90,0,.35);padding:8px 14px;border-radius:12px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   @media (max-width:900px){.contact{grid-template-columns:1fr}.contact .rule{display:none}}
   @media (max-width:520px){form{grid-template-columns:1fr}}

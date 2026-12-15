@@ -1,0 +1,14 @@
+<tr class="{{ 'done' if t.status == 'done' }}">
+  <td>
+    <form method="post" action="{{ url_for('tasks.set_status', task_id=t.id) }}">
+      {% include "_csrf.html" %}
+      <input type="hidden" name="status" value="{{ 'todo' if t.status == 'done' else 'done' }}">
+      <button class="tick" title="Mark {{ 'not done' if t.status == 'done' else 'done' }}">{{ '✓' if t.status == 'done' else '' }}</button>
+    </form>
+  </td>
+  <td><a href="{{ url_for('tasks.edit', task_id=t.id) }}">{{ t.title }}</a>
+    {% if t.priority == 'high' %}<span class="pill high">high</span>{% endif %}
+    {% if t.status == 'in_progress' %}<span class="pill">in progress</span>{% endif %}</td>
+  <td>{{ t.assignee.name if t.assignee else '—' }}</td>
+  <td class="{{ 'overdue' if t.overdue }}">{{ t.due_date.strftime('%b %d') if t.due_date else '' }}</td>
+</tr>

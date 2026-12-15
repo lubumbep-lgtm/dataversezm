@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Workspace{% endblock %} · DataVerseZM Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="shell">
+  <nav class="side">
+    <a class="brand" href="/">DataVerse<span>ZM</span> <small>Admin</small></a>
+    {% set ep = request.endpoint or '' %}
+    <a href="{{ url_for('tasks.today') }}" class="{{ 'on' if ep == 'tasks.today' }}">Today</a>
+    <a href="{{ url_for('tasks.index') }}" class="{{ 'on' if ep.startswith('tasks.') and ep != 'tasks.today' }}">Tasks</a>
+    <a href="{{ url_for('calendar.month') }}" class="{{ 'on' if ep.startswith('calendar.') }}">Calendar</a>
+    <a href="{{ url_for('inbox.index') }}" class="{{ 'on' if ep.startswith('inbox.') }}">Website requests</a>
+    {% if current_user.is_admin %}
+    <a href="{{ url_for('finance.index') }}" class="{{ 'on' if ep.startswith('finance.') }}">Finances</a>
+    {% endif %}
+    <a href="{{ url_for('admin.index') }}" class="{{ 'on' if ep.startswith('admin.') }}">Team</a>
+    <div class="spacer"></div>
+    <a href="{{ url_for('auth.account') }}" class="{{ 'on' if ep == 'auth.account' }}">{{ current_user.name }}</a>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="link">Sign out</button>
+    </form>
+  </nav>
+  <main>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  <main class="center">
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% block public %}{% endblock %}
+  </main>
+{% endif %}
+</body>
+</html>

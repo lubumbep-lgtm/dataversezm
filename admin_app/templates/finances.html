@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% block title %}Finances{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Finances {{ year }}</h1>
+  <div>
+    <a class="btn" href="{{ url_for('finance.index', year=year-1) }}">← {{ year-1 }}</a>
+    <a class="btn" href="{{ url_for('finance.index', year=year+1) }}">{{ year+1 }} →</a>
+  </div>
+</div>
+<div class="stats">
+  <div class="card stat"><span class="muted">Income</span><span class="big pos">{{ "{:,.2f}".format(totals.income) }}</span></div>
+  <div class="card stat"><span class="muted">Expenses</span><span class="big neg">{{ "{:,.2f}".format(totals.expense) }}</span></div>
+  <div class="card stat"><span class="muted">Net</span><span class="big {{ 'pos' if totals.net >= 0 else 'neg' }}">{{ "{:,.2f}".format(totals.net) }}</span></div>
+</div>
+<div class="grid2">
+  <section class="card">
+    <h2>By month</h2>
+    <div class="bars">
+      {% for m in months %}
+      <div class="bar-col" title="{{ m.month }}: income {{ '%.2f'|format(m.income) }}, expenses {{ '%.2f'|format(m.expense) }}">
+        <div class="bar-pair">
+          <div class="bar inc" style="height: {{ (m.income / peak * 100)|round(1) }}%"></div>
+          <div class="bar exp" style="height: {{ (m.expense / peak * 100)|round(1) }}%"></div>
+        </div>
+        <span>{{ m.month }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="legend"><span class="key inc"></span> Income <span class="key exp"></span> Expenses</p>
+  </section>
+  <section class="card">
+    <h2>Expenses by category</h2>
+    {% for c, s in categories %}<div class="kv"><span>{{ c }}</span><b>{{ "{:,.2f}".format(s) }}</b></div>
+    {% else %}<p class="muted">No expenses yet.</p>{% endfor %}
+  </section>
+</div>
+<form method="post" action="{{ url_for('finance.create') }}" class="card row">
+  {% include "_csrf.html" %}
+  <select name="kind"><option value="income">Income</option><option value="expense">Expense</option></select>
+  <input name="amount" placeholder="Amount" inputmode="decimal" required>
+  <input name="category" placeholder="Category (e.g. Consulting, Software)">
+  <input name="description" placeholder="Description" class="grow">
+  <input type="date" name="date" value="{{ today.isoformat() }}">
+  <button>Add entry</button>
+</form>
+<section class="card">
+  {% if rows %}
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Category</th><th class="r">Amount</th><th></th></tr>
+    {% for t in rows %}
+    <tr>
+      <td>{{ t.date.strftime('%b %d') }}</td><td>{{ t.description }}</td><td>{{ t.category }}</td>
+      <td class="r {{ 'pos' if t.kind == 'income' else 'neg' }}">{{ '+' if t.kind == 'income' else '−' }}{{ "{:,.2f}".format(t.amount) }}</td>
+      <td><form method="post" action="{{ url_for('finance.delete', tx_id=t.id) }}">{% include "_csrf.html" %}<button class="link">delete</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No entries for {{ year }}.</p>{% endif %}
+</section>
+{% endblock %}

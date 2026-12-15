@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}
+{% block public %}
+<form method="post" class="card login">
+  {% include "_csrf.html" %}
+  <h1>Sign in</h1>
+  <label>Email <input type="email" name="email" required autofocus></label>
+  <label>Password <input type="password" name="password" required></label>
+  <label class="check"><input type="checkbox" name="remember"> Keep me signed in</label>
+  <button>Sign in</button>
+</form>
+{% endblock %}
