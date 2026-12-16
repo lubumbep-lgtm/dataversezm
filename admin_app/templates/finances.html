@@ -18,7 +18,7 @@
     <h2>By month</h2>
     <div class="bars">
       {% for m in months %}
-      <div class="bar-col" title="{{ m.month }}: income {{ '%.2f'|format(m.income) }}, expenses {{ '%.2f'|format(m.expense) }}">
+      <div class="bar-col" style="--i: {{ loop.index0 }}" title="{{ m.month }}: income {{ '%.2f'|format(m.income) }}, expenses {{ '%.2f'|format(m.expense) }}">
         <div class="bar-pair">
           <div class="bar inc" style="height: {{ (m.income / peak * 100)|round(1) }}%"></div>
           <div class="bar exp" style="height: {{ (m.expense / peak * 100)|round(1) }}%"></div>

@@ -11,7 +11,12 @@
 <body>
 {% if current_user.is_authenticated %}
 <div class="shell">
-  <nav class="side">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('tasks.today') }}">DataVerse<span>ZM</span></a>
+    <button type="button" class="menu-btn" aria-controls="side-nav" aria-expanded="false"><span class="bars-ico" aria-hidden="true"></span>Menu</button>
+  </header>
+  <div class="scrim" aria-hidden="true"></div>
+  <nav class="side" id="side-nav" aria-label="Main">
     <a class="brand" href="/">DataVerse<span>ZM</span> <small>Admin</small></a>
     {% set ep = request.endpoint or '' %}
     <a href="{{ url_for('tasks.today') }}" class="{{ 'on' if ep == 'tasks.today' }}">Today</a>
@@ -48,5 +53,6 @@
     {% block public %}{% endblock %}
   </main>
 {% endif %}
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>
